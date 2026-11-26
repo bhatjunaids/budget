@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Samagra Budget Utilisation</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a finance desk's working sheet — exact, plain, scannable
+   IDEA: a Swiss timetable board; districts and activities as rows, utilisation as the departure
+   PICTURE: the live report table with inline utilisation bars, headline figures above
+   COLOUR and TYPE: white/black, signal red for low or over-spent, one grey; Archivo wide 800 + Archivo
+   LAYOUT: thick top rule, figures row, upload strip, report tabs, one report at a time */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#f1f1f1);--mut:light-dark(#666,#9a9a9a);--line:light-dark(#e3e3e3,#2a2a2a);--red:#e4002b;--soft:light-dark(#f4f4f4,#1a1a1a);--ok:light-dark(#111,#e8e8e8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3.5vw,48px) max(4vw,16px);max-width:1320px;margin:0 auto}
+header.band{border-top:10px solid var(--ink);padding-bottom:8px}
+h1{font-stretch:112%;font-weight:800;font-size:clamp(28px,4.2vw,44px);line-height:1.05;margin:0 0 8px;text-wrap:balance}
+h2{font-stretch:112%;font-weight:800;font-size:22px;margin:26px 0 8px}
+.sub{color:var(--mut);margin:0;max-width:78ch}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));border-top:2px solid var(--ink);margin-top:20px}
+.fg{padding:12px 16px 12px 0;border-bottom:1px solid var(--line)}
+.fg b{display:block;font-stretch:112%;font-weight:800;font-size:clamp(24px,3.2vw,36px);line-height:1.1;white-space:nowrap}
+.fg span{color:var(--mut);font-size:14px}
+.up{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;border:2px dashed var(--line);padding:14px 16px;margin-top:18px}
+.up.drag{border-color:var(--red)}.up p{margin:0;flex:1 1 300px;font-size:15px}
+.btn{font:600 15px Archivo,sans-serif;min-height:44px;padding:0 16px;border:2px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer;display:inline-flex;align-items:center}
+.btn.o{background:transparent;color:var(--ink)}
+.btn:focus-visible,select:focus-visible,input:focus-visible,.tab:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+#status{font-size:14px;color:var(--mut);margin:8px 0 0}#status.err{color:var(--red)}
+nav.tabs{display:flex;flex-wrap:wrap;gap:0;border-bottom:2px solid var(--ink);margin-top:8px}
+.tab{font:700 15px Archivo,sans-serif;min-height:44px;padding:0 14px;border:0;background:none;color:var(--mut);cursor:pointer;border-bottom:4px solid transparent;margin-bottom:-2px}
+.tab[aria-selected=true]{color:var(--ink);border-bottom-color:var(--red)}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:16px 0 10px}
+.tools input,.tools select{font:16px Archivo,sans-serif;min-height:44px;padding:0 10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);max-width:100%}
+.tools input[type=search]{flex:1 1 200px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:15px}
+th{font-size:13px;font-weight:700;text-align:left;border-bottom:2px solid var(--ink);padding:8px;vertical-align:bottom;background:var(--bg)}
+th.s{cursor:pointer;user-select:none}
+th.n,td.n{text-align:right}td{padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td.d{white-space:normal;font-weight:600;min-width:9em}
+tr.tot td{font-weight:800;border-top:2px solid var(--ink);background:var(--soft)}
+tr.st td{color:var(--mut);font-style:italic}
+.bar{display:flex;align-items:center;gap:8px;justify-content:flex-end}
+.bar i{display:block;width:96px;height:9px;background:var(--line);position:relative}
+.bar i s{position:absolute;inset:0 auto 0 0;background:var(--ok)}
+.low .bar i s{background:var(--red)}.low .bar em,.red{color:var(--red)}
+.bar em{font-style:normal;width:4.4em;text-align:right;font-weight:700}
+.over{color:var(--red);font-weight:800}
+.mx td.c{text-align:right;font-weight:600}
+.mx td.c.l{color:var(--red)}
+.mx th.grp{text-align:center;border-left:2px solid var(--ink);white-space:normal;min-width:16em}
+.mx td.pcell{border-right:2px solid var(--line)}
+.mx tr:nth-child(2) th{position:sticky;top:34px}
+.up2{color:var(--ok);font-weight:700}.dn{color:var(--red);font-weight:700}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:28px}
+.hd{display:inline-block;color:#fff;font-weight:800;padding:6px 14px;margin:0 0 6px}
+.hd.g{background:#2f6b2f}.hd.r{background:#b3261e}
+.note{font-size:13px;color:var(--mut)}
+.pan{display:none}.pan.on{display:block}
+details{margin-top:24px;border-top:1px solid var(--line);padding-top:10px}
+summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.scroll{overflow-x:auto}
+.mx th{position:sticky;top:0}.mx td:first-child,.mx th:first-child{position:sticky;left:0;background:var(--bg)}
+@media(max-width:600px){table{font-size:13px}.bar i{width:44px}}
+</style></head><body>
+<header class="band">
+<h1>Samagra Shiksha 2026-27: released budget vs expenditure</h1>
+<p class="sub">Released budget (SMC + BRC + DPO, 17 components, 75 districts), the 10 activities and their component codes are built in. Upload any new expenditure export to refresh all five reports. All figures in ₹ lakh.</p>
+<div class="figs">
+<div class="fg"><b id="kR">–</b><span>Total released</span></div>
+<div class="fg"><b id="kE">–</b><span>District expenditure, 10 activities</span></div>
+<div class="fg"><b id="kP">–</b><span>Expenditure % of total released</span></div>
+<div class="fg"><b id="kS">–</b><span>State-level spending, kept separate</span></div>
+</div>
+<div class="up" id="drop">
+<p><strong>Upload expenditure export</strong> (.xlsx / .xls / .csv). Needs COMPONENT_CODE, GROSS_AMT (₹), DISTRICT_NAME_ENG and CATG_TYPE_DESC; the header row and sheet are found automatically.</p>
+<label class="btn" for="file" tabindex="0" id="fileLbl">Choose file</label><button class="btn o" id="xl">Download Excel (all reports)</button><input id="file" type="file" accept=".xlsx,.xls,.csv" hidden>
+</div>
+<p id="status"></p>
+</header>
+<main class="band" style="padding-top:0">
+<nav class="tabs" role="tablist">
+<button class="tab" role="tab" data-p="district">District summary</button>
+<button class="tab" role="tab" data-p="topbottom">Top &amp; bottom 15</button>
+<button class="tab" role="tab" data-p="change">Change: bottom 15</button>
+<button class="tab" role="tab" data-p="activity">Activity-wise</button>
+<button class="tab" role="tab" data-p="component">Component × district</button>
+<button class="tab" role="tab" data-p="masters">Masters</button>
+</nav>
+
+<section class="pan" id="p-district">
+<div class="tools"><input id="q" type="search" placeholder="Search district" aria-label="Search district">
+<select id="th" aria-label="Flag threshold"><option value="0.25">Flag below 25%</option><option value="0.4" selected>Flag below 40%</option><option value="0.5">Flag below 50%</option></select>
+<button class="btn o cp" data-t="tD">Copy for Excel</button></div>
+<div class="scroll"><table id="tD"><thead><tr><th class="s n" data-k="i">S.No.</th><th class="s" data-k="d">District</th><th class="s n" data-k="r">Total Released Budget (In lakh)</th><th class="s n" data-k="e">Total Expenditure against released Budget (In lakh)</th><th class="s n" data-k="p">Expenditure in %</th></tr></thead><tbody></tbody></table></div>
+<p class="note">Click a heading to sort. Released = all 17 components. Expenditure = codes of the 10 activities, district rows only.</p>
+</section>
+
+<section class="pan" id="p-topbottom">
+<div class="tools"><button class="btn o cp" data-t="tT,tB">Copy both for Excel</button></div>
+<div class="grid2">
+<div><span class="hd g">▲ Top 15 Districts</span><div class="scroll"><table id="tT"><thead><tr><th class="n">S.N.</th><th>District</th><th class="n">Total Released Budget (In lakh)</th><th class="n">Total Expenditure against released Budget (In lakh)</th><th class="n">Expenditure in %</th></tr></thead><tbody></tbody></table></div></div>
+<div><span class="hd r">▼ Bottom 15 Districts</span><div class="scroll"><table id="tB"><thead><tr><th class="n">S.N.</th><th>District</th><th class="n">Total Released Budget (In lakh)</th><th class="n">Total Expenditure against released Budget (In lakh)</th><th class="n">Expenditure in %</th></tr></thead><tbody></tbody></table></div></div>
+</div>
+</section>
+
+<section class="pan" id="p-change">
+<div class="tools">
+<select id="bsel" aria-label="Compare against"></select>
+<label class="btn o" for="bfile" tabindex="0" id="bLbl">Upload earlier export</label><input id="bfile" type="file" accept=".xlsx,.xls,.csv" hidden>
+<button class="btn o" id="saveB">Save current as baseline</button>
+<button class="btn o cp" data-t="tC">Copy for Excel</button></div>
+<p class="note" id="bnote"></p>
+<span class="hd r">▼ Bottom 15 Districts — progress from last time</span>
+<div class="scroll"><table id="tC"><thead><tr><th class="n">S.N.</th><th>District</th><th class="n">Released (B)</th><th class="n">Expenditure earlier</th><th class="n">Expenditure now</th><th class="n">Expenditure % (earlier)</th><th class="n">Expenditure % (now)</th><th class="n">Change (pp)</th></tr></thead><tbody></tbody></table></div>
+</section>
+
+<section class="pan" id="p-activity">
+<div class="tools"><button class="btn o cp" data-t="tA">Copy for Excel</button></div>
+<div class="scroll"><table id="tA"><thead><tr><th class="n">S.No.</th><th>Name of Activities</th><th class="n">Total Released Budget (In lakh)</th><th class="n">Total Expenditure against released Budget (In lakh)</th><th class="n">Expenditure in %</th></tr></thead><tbody></tbody></table></div>
+<p class="note">Activity 1 includes Teachers diary UPS; Activity 2 includes NIPUN Samman Samaroh; Activity 7 combines Shiksha Sankul Meeting, Shiksha Chaupal and TLM Mela. Row 11 has no matching expenditure code.</p>
+</section>
+
+<section class="pan" id="p-component">
+<div class="tools"><select id="asel" aria-label="Activity"></select><input id="q2" type="search" placeholder="Search district" aria-label="Search district"><button class="btn o cp" data-t="tM">Copy for Excel</button></div>
+<div class="scroll" style="max-height:78vh"><table id="tM" class="mx"><thead></thead><tbody></tbody></table></div>
+<p class="note" id="mnote"></p>
+</section>
+
+<section class="pan" id="p-masters">
+<h2>Activities, released components and expenditure codes</h2>
+<div class="scroll"><table id="tK"><thead><tr><th>#</th><th>Activity</th><th>Released component(s)</th><th>Expenditure code(s)</th><th class="n">Released (In lakh)</th></tr></thead><tbody></tbody></table></div>
+<h2>Released budget by district and component (In lakh)</h2>
+<div class="tools"><button class="btn o cp" data-t="tR">Copy for Excel</button></div>
+<div class="scroll" style="max-height:70vh"><table id="tR" class="mx"><thead></thead><tbody></tbody></table></div>
+<h2>Rules</h2>
+<p class="note">State-level spending = rows tagged SPO STAFF, plus Lucknow COMMERCIAL rows under F.01.11.02.5.1 (NIPUN printing paid centrally). It is shown separately and not counted in any district. District names follow the standard 75-district list; export spellings mapped: <span id="amap"></span>.</p>
+</section>
+<div id="warn"></div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>{
+const M={"std":["Agra","Aligarh","Ambedkar Nagar","Amethi","Amroha","Auraiya","Ayodhya","Azamgarh","Baghpat","Bahraich","Ballia","Balrampur","Banda","Barabanki","Bareilly","Basti","Bhadohi","Bijnor","Budaun","Bulandshahr","Chandauli","Chitrakoot","Deoria","Etah","Etawah","Farrukhabad","Fatehpur","Firozabad","Gautam Buddha Nagar","Ghaziabad","Ghazipur","Gonda","Gorakhpur","Hamirpur","Hapur","Hardoi","Hathras","Jalaun","Jaunpur","Jhansi","Kannauj","Kanpur Dehat","Kanpur Nagar","Kasganj","Kaushambi","Kushinagar","Lakhimpur Kheri","Lalitpur","Lucknow","Maharajganj","Mahoba","Mainpuri","Mathura","Mau","Meerut","Mirzapur","Moradabad","Muzaffarnagar","Pilibhit","Pratapgarh","Prayagraj","Rae Bareli","Rampur","Saharanpur","Sambhal","Sant Kabir Nagar","Shahjahanpur","Shamli","Shrawasti","Siddharthnagar","Sitapur","Sonbhadra","Sultanpur","Unnao","Varanasi"],"alias":{"BARA BANKI":"Barabanki","KHERI":"Lakhimpur Kheri","MAHRAJGANJ":"Maharajganj"},"comp":["Sports & physical education","Bagless Days","HPC","TLM-PS","TLM-UPS (LEP)","Shikshak Sankul TLM","Shiksha Sankul Meeting","Shiksha Chaupal","NVA Report cards","BRC Meeting, TA & Contingency","TLM Mela","Bagless + ICT Training","Printing of TG & Teachers diary","Teachers diary UPS","ARP TA","NIPUN Samman Samaroh","DCN Salary"],"lvl":["SMC","SMC","SMC","SMC","SMC","SMC","SMC","SMC","SMC","BRC","BRC","BRC","DPO","DPO","DPO","DPO","DPO"],"rel":{"Agra":[167.3,55.315,8.972,78.0414,9.8044,17.55,13.1625,11.7,2.6014,24.0,4.0,4.534,6.0786,0.8726,16.7625,1.0,0.0],"Aligarh":[141.9,46.735,9.821,86.2446,10.546,18.45,13.8375,12.3,2.8748,19.5,3.25,4.09,5.2606,0.78504,16.2,1.0,2.4101],"Ambedkar Nagar":[104.0,32.565,7.287,62.208,7.2175,16.95,12.7125,11.3,2.0736,15.0,2.5,3.211,4.2814,0.58251,12.4875,1.0,1.573],"Amethi":[99.6,26.975,7.131,61.1748,7.822,14.85,11.1375,9.9,2.0392,19.5,3.25,2.8025,3.8031,0.39302,13.275,1.0,1.573],"Amroha":[87.0,30.68,4.621,39.5064,5.7158,7.35,5.5125,4.9,1.3169,10.5,1.75,2.3365,3.185,0.46019,9.7875,1.0,0.0],"Auraiya":[84.85,28.925,4.344,36.3486,5.3568,11.7,8.775,7.8,1.2116,12.0,2.0,2.4115,3.1627,0.45719,9.9,1.0,0.0],"Ayodhya":[117.5,36.01,7.538,62.5836,9.2,19.65,14.7375,13.1,2.0861,18.0,3.0,3.586,4.5963,0.64501,14.5125,1.0,2.6595],"Azamgarh":[182.35,61.295,13.772,118.8942,13.2476,41.85,31.3875,27.9,3.9631,34.5,5.75,6.1805,7.7065,1.04438,24.4125,1.0,0.0],"Baghpat":[35.25,11.83,2.979,27.3498,2.4778,7.05,5.2875,4.7,0.9117,9.0,1.5,1.147,1.5538,0.2042,7.875,1.0,1.573],"Bahraich":[189.9,62.4,22.638,193.8438,27.4671,20.55,15.4125,13.7,6.4615,22.5,3.75,7.124,6.9627,0.61994,12.0375,1.0,1.573],"Ballia":[143.25,39.65,10.58,92.4708,11.6437,24.6,18.45,16.4,3.0824,27.0,4.5,4.1035,6.3513,0.7593,15.3,1.0,1.573],"Balrampur":[122.65,41.21,10.258,87.9402,12.2369,15.3,11.475,10.2,2.9313,15.0,2.5,4.177,4.1868,0.40505,11.475,1.0,1.573],"Banda":[117.5,40.365,9.326,72.669,14.5766,10.8,8.1,7.2,2.4223,13.5,2.25,4.0635,3.9427,0.52937,8.4375,1.0,1.573],"Barabanki":[173.0,53.95,14.211,111.3762,21.8977,20.55,15.4125,13.7,3.7125,24.0,4.0,6.04,6.4602,1.01931,16.5375,1.0,1.573],"Bareilly":[163.2,50.115,13.406,112.5606,16.6495,21.9,16.425,14.6,3.752,24.0,4.0,5.3,6.4095,0.8365,16.0875,1.0,0.0],"Basti":[134.8,40.365,7.596,67.563,7.6538,21.0,15.75,14.0,2.2521,22.5,3.75,3.593,4.9845,0.58318,18.3375,1.0,1.573],"Bhadohi":[61.9,23.01,7.054,56.7984,9.9431,12.0,9.0,8.0,1.8933,10.5,1.75,2.5955,2.5921,0.46989,7.9875,1.0,0.0],"Bijnor":[143.8,48.62,8.013,66.9216,9.994,19.65,14.7375,13.1,2.2307,18.0,3.0,4.0545,5.3921,0.75797,11.7,1.0,0.0],"Budaun":[140.2,41.6,14.77,131.3292,17.9039,20.55,15.4125,13.7,4.3776,24.0,4.0,4.756,5.4173,0.57015,16.0875,1.0,1.573],"Bulandshahr":[130.3,48.425,9.519,83.2716,10.1427,23.1,17.325,15.4,2.7757,24.0,4.0,4.4555,5.0893,0.7593,16.0875,1.0,0.0],"Chandauli":[82.0,29.705,8.694,70.9032,12.3024,15.45,11.5875,10.3,2.3634,13.5,2.25,3.338,3.3026,0.50264,11.475,1.0,0.982],"Chitrakoot":[85.05,28.47,6.113,46.8474,9.5873,7.35,5.5125,4.9,1.5616,7.5,1.25,2.7395,2.9194,0.39569,7.0875,1.0,1.573],"Deoria":[141.4,46.41,8.912,78.9522,9.0845,26.55,19.9125,17.7,2.6317,25.5,4.25,4.2385,5.4796,0.81745,20.25,1.0,1.573],"Etah":[112.2,35.88,5.361,48.6678,5.2344,10.65,7.9875,7.1,1.6223,13.5,2.25,2.5825,3.7505,0.47456,9.9,1.0,1.573],"Etawah":[100.15,34.255,4.277,35.499,5.1653,11.4,8.55,7.6,1.1833,13.5,2.25,2.6715,3.6475,0.52369,9.45,1.0,0.0],"Farrukhabad":[106.5,36.205,7.217,61.6956,9.4938,13.2,9.9,8.8,2.0565,12.0,2.0,3.0655,3.6984,0.45719,7.3125,1.0,0.0],"Fatehpur":[143.25,47.71,10.959,91.5366,14.473,19.95,14.9625,13.3,3.0512,21.0,3.5,4.7185,5.6381,0.64801,16.2,1.0,1.573],"Firozabad":[121.5,39.91,6.125,52.1628,7.1125,12.15,9.1125,8.1,1.7388,15.0,2.5,3.1725,4.3393,0.5795,10.35,1.0,1.573],"Gautam Buddha Nagar":[35.95,13.52,3.343,27.9384,4.3502,5.55,4.1625,3.7,0.9313,6.0,1.0,1.2035,1.5024,0.3068,6.6375,1.0,1.573],"Ghaziabad":[31.65,12.22,3.534,30.8304,3.7074,3.9,2.925,2.5,1.0277,7.5,1.0,1.2375,1.343,0.21656,7.7625,1.0,1.573],"Ghazipur":[152.05,50.635,10.881,93.1074,11.6681,29.1,21.825,19.4,3.1036,25.5,4.25,4.8945,6.0915,0.85689,19.4625,1.0,0.0],"Gonda":[174.4,57.005,15.461,130.5948,18.8048,25.05,18.7875,16.7,4.3532,25.5,4.25,5.907,6.73,0.60022,16.875,1.0,1.573],"Gorakhpur":[165.55,52.455,12.805,110.736,13.2662,28.8,21.6,19.2,3.6912,31.5,5.25,5.0505,6.7582,0.93275,25.9875,1.0,1.573],"Hamirpur":[66.55,23.79,4.472,35.8914,6.3131,9.0,6.75,6.0,1.1964,10.5,1.75,2.218,2.2234,0.36294,8.2125,1.0,1.573],"Hapur":[35.05,13.13,2.342,20.5356,2.5738,7.35,5.5125,4.9,0.6845,6.0,1.0,1.211,1.3976,0.22124,3.15,1.0,1.573],"Hardoi":[222.6,65.13,18.593,154.2144,25.0207,28.8,21.6,19.2,5.1405,30.0,5.0,7.18,8.2824,0.87326,17.325,1.0,0.0],"Hathras":[83.9,28.86,4.895,40.8162,5.5291,9.75,7.3125,6.5,1.3605,12.0,2.0,2.5395,3.157,0.49194,10.9125,1.0,1.573],"Jalaun":[101.95,35.62,5.002,40.353,7.2933,12.3,9.225,8.2,1.3451,15.0,2.5,2.8535,3.1672,0.52469,8.8875,1.0,1.573],"Jaunpur":[182.85,55.25,15.804,134.7552,17.206,32.85,24.6375,21.9,4.4918,33.0,5.5,5.973,8.2736,1.01296,21.4875,1.0,1.573],"Jhansi":[99.65,35.945,5.764,45.1308,8.5175,9.9,7.425,6.6,1.5044,13.5,2.25,3.2255,3.5002,0.56547,11.1375,1.0,1.573],"Kannauj":[94.75,28.86,5.801,51.807,6.3322,12.3,9.225,8.2,1.7269,13.5,2.25,2.5745,3.6605,0.44482,8.6625,1.0,0.0],"Kanpur Dehat":[128.15,42.705,6.081,51.3036,7.5268,16.5,12.375,11.0,1.7101,15.0,2.5,3.258,4.4434,0.59621,10.35,1.0,1.573],"Kanpur Nagar":[118.75,39.715,5.919,50.4156,6.7756,14.55,10.9125,9.7,1.6805,16.5,2.75,3.344,4.6004,0.66238,11.925,1.0,0.0],"Kasganj":[84.75,27.885,5.827,51.4788,6.7418,11.7,8.775,7.8,1.716,10.5,1.75,2.457,2.9378,0.32417,4.05,1.0,1.573],"Kaushambi":[77.85,29.9,8.094,68.8482,10.4387,12.75,9.5625,8.5,2.2949,12.0,2.0,3.126,3.129,0.48626,11.025,1.0,0.0],"Kushinagar":[163.05,52.0,11.051,98.5302,11.1078,21.3,15.975,14.2,3.2843,21.0,3.5,4.8085,6.1951,0.58117,16.5375,1.0,1.573],"Lakhimpur Kheri":[210.6,71.825,23.105,181.5162,34.6217,23.55,17.6625,15.7,6.0505,24.0,4.0,8.0565,7.5987,0.61526,16.425,1.0,1.573],"Lalitpur":[91.95,31.265,6.997,53.2284,11.1032,7.35,5.5125,4.9,1.7743,10.5,1.75,3.264,3.0097,0.43078,7.2,1.0,0.0],"Lucknow":[103.65,29.64,7.406,60.525,9.6279,17.55,13.1625,11.7,2.0175,15.0,2.5,3.197,4.0085,0.55912,10.2375,1.0,1.573],"Maharajganj":[118.55,41.925,8.785,78.3792,8.6069,15.45,11.5875,10.3,2.6126,18.0,3.0,4.038,4.4787,0.41708,13.95,1.0,0.982],"Mahoba":[59.5,22.62,3.974,30.2124,6.7338,6.0,4.5,4.0,1.0071,7.5,1.25,2.0475,1.9336,0.31916,4.6125,1.0,0.0],"Mainpuri":[122.2,35.36,5.694,49.053,7.1196,12.15,9.1125,8.1,1.6351,15.0,2.5,2.866,4.3987,0.53639,8.325,1.0,0.0],"Mathura":[106.2,37.765,5.815,50.2572,6.4751,13.5,10.125,9.0,1.6752,16.5,2.75,3.049,4.1178,0.61192,10.125,1.0,0.0],"Mau":[81.6,28.015,5.753,48.4182,6.5885,13.95,10.4625,9.3,1.6139,15.0,2.5,2.722,3.3631,0.44148,9.0,1.0,0.0],"Meerut":[73.8,27.235,4.771,42.984,3.6019,14.25,10.6875,9.5,1.4328,21.0,3.5,2.4005,2.9179,0.44114,10.0125,1.0,0.0],"Mirzapur":[120.65,38.22,11.704,95.1648,15.4502,15.9,11.925,10.6,3.1722,19.5,3.25,4.343,4.7327,0.57482,13.05,1.0,0.0],"Moradabad":[96.25,33.345,7.124,62.0526,8.4759,9.0,6.75,6.0,2.0684,13.5,2.25,3.1025,3.8959,0.54408,10.0125,1.0,0.0],"Muzaffarnagar":[65.65,24.115,5.452,49.2012,6.172,11.25,8.4375,7.5,1.64,15.0,2.5,2.4275,2.7433,0.40204,11.3625,1.0,0.0],"Pilibhit":[103.2,36.595,8.54,63.9222,14.7782,11.85,8.8875,7.9,2.1307,12.0,2.0,3.766,3.3281,0.42978,8.6625,1.0,1.573],"Pratapgarh":[154.15,46.085,9.072,79.1526,9.8093,25.8,19.35,17.2,2.6384,27.0,4.5,3.9355,6.2292,0.66272,19.2375,1.0,1.573],"Prayagraj":[190.0,63.05,18.163,155.9214,21.7822,33.15,24.8625,22.1,5.1974,36.0,6.0,6.817,8.1057,0.93977,24.075,1.0,1.573],"Rae Bareli":[145.25,39.13,10.47,84.312,13.4511,23.4,17.55,15.6,2.8104,28.5,4.75,4.3525,5.8313,0.72187,19.575,1.0,0.0],"Rampur":[111.0,40.365,6.869,58.3944,9.0148,11.4,8.55,7.6,1.9465,10.5,1.75,3.333,3.8533,0.47523,9.5625,1.0,0.982],"Saharanpur":[99.5,36.205,8.001,68.361,9.1218,17.25,12.9375,11.5,2.2787,18.0,3.0,3.6205,4.1363,0.60624,15.3,1.0,0.0],"Sambhal":[87.9,30.225,7.683,67.7628,9.011,9.75,7.3125,6.5,2.2588,12.0,2.0,3.1295,3.026,0.37497,6.075,1.0,1.573],"Sant Kabir Nagar":[83.6,27.95,5.297,45.1134,5.6551,12.75,9.5625,8.5,1.5038,13.5,2.25,2.518,2.9734,0.33888,10.6875,1.0,1.573],"Shahjahanpur":[179.8,56.875,14.335,118.2162,19.535,18.45,13.8375,12.3,3.9405,24.0,4.0,6.1935,6.2024,0.63498,15.075,1.0,0.0],"Shamli":[39.65,13.195,3.17,29.052,3.1245,5.85,4.3875,3.9,0.9684,7.5,1.25,1.3475,1.6272,0.1925,4.95,1.0,0.0],"Shrawasti":[68.3,24.895,8.038,68.5116,10.1605,8.1,6.075,5.4,2.2837,7.5,1.25,2.668,2.3891,0.20954,7.7625,1.0,1.573],"Siddharthnagar":[148.3,46.215,11.477,102.336,10.2859,23.1,17.325,15.4,3.4112,21.0,3.5,4.509,5.5499,0.42009,16.7625,1.0,1.573],"Sitapur":[232.1,72.93,23.437,196.1802,31.3768,33.0,24.75,22.0,6.5393,30.0,5.0,8.019,9.5625,0.98221,21.9375,1.0,1.573],"Sonbhadra":[136.8,42.51,11.061,87.1224,17.2473,10.2,7.65,6.8,2.9041,15.0,2.5,4.4875,4.7035,0.38366,10.2375,1.0,0.0],"Sultanpur":[132.75,38.48,9.679,79.9452,10.7906,17.1,12.825,11.4,2.6648,22.5,3.75,3.9725,5.5104,0.68745,14.9625,1.0,2.364],"Unnao":[176.15,52.91,10.938,87.8412,15.6807,26.25,19.6875,17.5,2.928,25.5,4.25,5.068,6.7866,0.90033,16.0875,1.0,0.0],"Varanasi":[74.1,22.1,8.218,71.0082,9.0272,16.5,12.375,11.0,2.3669,13.5,2.25,2.5025,3.9478,0.54675,12.7125,1.0,1.573]},"act":[{"n":"Sandarshika and Teachers diary printing (PS)","rc":["Printing of TG & Teachers diary","Teachers diary UPS"],"codes":["1.6.1.11.2.1.0"]},{"n":"TLM for Primary schools included Printing of NIPUN Lakshya, Talika & IEC Materials","rc":["TLM-PS","NIPUN Samman Samaroh"],"codes":["F.01.11.02.5.1"]},{"n":"Bagless Days (UPS)","rc":["Bagless Days"],"codes":["F.01.12.20"]},{"n":"Holistic Report Card for Students (Elementary)","rc":["HPC"],"codes":["F.01.12.9"]},{"n":"TLM under LEP (UPS)","rc":["TLM-UPS (LEP)"],"codes":["F.01.13.03"]},{"n":"BRC Meeting/TA & Contingency","rc":["BRC Meeting, TA & Contingency"],"codes":["F.01.23.01.04.1","F.01.23.01.04.2"]},{"n":"CRC Contingency (Shikshak Sankul Meeting & Shiksha Chaupal & TLM Mela)","rc":["Shiksha Sankul Meeting","Shiksha Chaupal","TLM Mela"],"codes":["F.01.23.02.02"]},{"n":"ARP Mobility Allowance","rc":["ARP TA"],"codes":["F.01.23.02.3"]},{"n":"CRC TLM Grant (Shikshak Sankul TLM)","rc":["Shikshak Sankul TLM"],"codes":["F.01.23.02.4"]},{"n":"Sports & Physical Education","rc":["Sports & physical education"],"codes":["F.01.29.1","F.01.29.2"]}],"other":["NVA Report cards","Bagless + ICT Training","DCN Salary"],"seed":{"label":"Report_113_26112026.xlsx (26 Nov 2026, evening)","d":{"Agra":{"F.01.12.9":400715,"F.01.29.1":5855000,"F.01.29.2":9080000,"F.01.23.02.02":2887},"Aligarh":{"F.01.11.02.5.1":4158780,"F.01.12.20":2431000,"F.01.12.9":439000,"F.01.13.03":548658,"F.01.23.02.02":1091250,"F.01.23.02.3":1574800,"F.01.23.02.4":935000,"F.01.29.1":3390000,"F.01.29.2":3740000},"Ambedkar Nagar":{"1.6.1.11.2.1.0":301613,"F.01.11.02.5.1":4295980,"F.01.12.20":2223000,"F.01.12.9":502910,"F.01.13.03":533234,"F.01.23.02.02":1596000,"F.01.23.02.3":916900,"F.01.23.02.4":1128000,"F.01.29.1":3555000,"F.01.29.2":3420000},"Amethi":{"F.01.12.20":1904500,"F.01.23.02.02":918000,"F.01.23.02.3":992500,"F.01.23.02.4":1224000,"F.01.29.1":4205000,"F.01.29.2":2970000},"Amroha":{"F.01.12.20":2502500,"F.01.12.9":376550,"F.01.13.03":412951,"F.01.29.1":820000,"F.01.29.2":1160000},"Auraiya":{"F.01.11.02.5.1":1317600,"F.01.12.20":1066000,"F.01.13.03":197456,"F.01.23.02.3":555000,"F.01.29.1":1650000,"F.01.29.2":1640000},"Ayodhya":{"1.6.1.11.2.1.0":303317,"F.01.11.02.5.1":5117055,"F.01.12.20":2808000,"F.01.12.9":397875,"F.01.13.03":761852,"F.01.23.02.02":1810850,"F.01.23.02.3":692225,"F.01.23.02.4":1365000,"F.01.29.1":4865000,"F.01.29.2":4460000},"Azamgarh":{"F.01.11.02.5.1":17527590,"F.01.12.20":13000,"F.01.12.9":1345145,"F.01.13.03":1281852,"F.01.23.02.3":2232600,"F.01.29.1":8430000,"F.01.29.2":9130000},"Baghpat":{"1.6.1.11.2.1.0":115719,"F.01.11.02.5.1":2599980,"F.01.12.20":1176500,"F.01.12.9":297850,"F.01.13.03":246341,"F.01.23.02.02":947250,"F.01.23.02.3":447650,"F.01.29.1":1665000,"F.01.29.2":1830000},"Bahraich":{"F.01.11.02.5.1":14195340,"F.01.12.20":4426500,"F.01.12.9":1666035,"F.01.13.03":1948341},"Ballia":{"F.01.11.02.5.1":7783680,"F.01.12.20":760500,"F.01.12.9":718050,"F.01.23.02.02":1174500,"F.01.23.02.3":1287900,"F.01.23.02.4":1566000,"F.01.29.1":8183700},"Balrampur":{"F.01.11.02.5.1":8634120,"F.01.12.20":4121000,"F.01.12.9":1025820,"F.01.13.03":1223620,"F.01.23.02.02":2163000,"F.01.23.02.4":1524000,"F.01.29.1":5815000,"F.01.29.2":6340000,"F.01.23.01.04.1":36186},"Banda":{"F.01.12.20":3945500,"F.01.23.02.02":1377500,"F.01.23.02.4":930000,"F.01.29.2":11210000},"Barabanki":{"F.01.11.02.5.1":9543180,"F.01.12.20":4979000,"F.01.12.9":1311815,"F.01.13.03":1817582,"F.01.23.02.02":2343250,"F.01.23.02.4":1671000,"F.01.29.2":15995000},"Bareilly":{"F.01.11.02.5.1":8921366,"F.01.12.20":3796000,"F.01.12.9":1041775,"F.01.13.03":1260856,"F.01.23.02.02":2486250,"F.01.23.02.4":1755000,"F.01.29.1":6465000,"F.01.29.2":5840000},"Basti":{"F.01.11.02.5.1":2769360,"F.01.12.20":2775500,"F.01.12.9":411045,"F.01.13.03":526064,"F.01.23.02.02":2032250,"F.01.23.02.3":1500750,"F.01.23.02.4":1443000,"F.01.29.1":3685000,"F.01.29.2":3410000,"F.01.23.01.04.1":409598,"F.01.23.01.04.2":44000},"Bhadohi":{"F.01.12.20":2067000,"F.01.12.9":670305,"F.01.13.03":893262,"F.01.23.02.3":429750,"F.01.29.1":5675000},"Bijnor":{"F.01.12.20":2717000,"F.01.12.9":475110,"F.01.13.03":558448,"F.01.23.02.02":1592750,"F.01.23.02.3":468350,"F.01.29.1":3815000,"F.01.29.2":4200000},"Budaun":{"F.01.11.02.5.1":3009420,"F.01.12.20":1014000,"F.01.12.9":358455,"F.01.23.02.02":340000,"F.01.29.1":1710000,"F.01.29.2":1560000},"Bulandshahr":{"F.01.11.02.5.1":5643240,"F.01.12.20":3464500,"F.01.12.9":599415,"F.01.13.03":725413,"F.01.23.02.02":1200000,"F.01.23.02.4":2934750,"F.01.29.1":8015000},"Chandauli":{"F.01.11.02.5.1":4932300,"F.01.23.01.04.1":7000,"F.01.23.02.3":727500,"F.01.29.2":5525000},"Chitrakoot":{"F.01.11.02.5.1":4110538,"F.01.12.20":2437500,"F.01.12.9":520700,"F.01.13.03":820875,"F.01.23.02.02":850000,"F.01.23.02.4":600000,"F.01.29.1":3570000,"F.01.29.2":3750000},"Deoria":{"F.01.11.02.5.1":4708500,"F.01.12.20":2782000,"F.01.12.9":553145,"F.01.13.03":544416,"F.01.23.02.02":2593750,"F.01.23.02.4":1845000,"F.01.29.2":7390000},"Etah":{"F.01.11.02.5.1":1732482,"F.01.12.20":1196000,"F.01.12.9":188435,"F.01.23.02.02":280000,"F.01.23.02.3":285750,"F.01.23.02.4":381000,"F.01.29.1":2030000,"F.01.29.2":1840000},"Etawah":{"F.01.11.02.5.1":1212600,"F.01.12.20":1852500,"F.01.12.9":245110,"F.01.23.02.02":453000,"F.01.23.02.4":324000,"F.01.29.1":4080000,"F.01.29.2":1550000},"Farrukhabad":{"F.01.11.02.5.1":2802300,"F.01.12.20":2307500,"F.01.12.9":417555,"F.01.13.03":558912,"F.01.23.02.02":480000,"F.01.23.02.3":539625,"F.01.29.1":3475000,"F.01.29.2":3550000},"Fatehpur":{"F.01.11.02.5.1":3132300,"F.01.12.20":2801500,"F.01.12.9":617680,"F.01.13.03":340230,"F.01.23.02.3":1136200,"F.01.29.1":4420000,"F.01.29.2":5060000},"Firozabad":{"1.6.1.11.2.1.0":15000,"F.01.11.02.5.1":4344600,"F.01.12.20":3256500,"F.01.12.9":510865,"F.01.13.03":580158,"F.01.23.02.02":1896000,"F.01.23.02.3":417150,"F.01.23.02.4":1008000,"F.01.29.1":5080000,"F.01.29.2":5010000},"Gautam Buddha Nagar":{"F.01.11.02.5.1":1872960,"F.01.12.20":702000,"F.01.12.9":227410,"F.01.13.03":225828,"F.01.23.02.02":471000,"F.01.23.02.3":320000,"F.01.23.02.4":243000,"F.01.29.1":2275000},"Ghaziabad":{"F.01.11.02.5.1":1216980,"F.01.12.20":1059500,"F.01.12.9":153600,"F.01.23.02.4":273000,"F.01.29.1":1120000,"F.01.29.2":1630000},"Ghazipur":{"F.01.12.9":889280,"F.01.29.1":5745000,"F.01.29.2":6740000},"Gonda":{"F.01.11.02.5.1":12436500,"F.01.12.20":5551000,"F.01.12.9":1519075,"F.01.23.02.02":3023500,"F.01.23.02.3":1287075,"F.01.23.02.4":1938000,"F.01.29.1":11365000},"Gorakhpur":{"F.01.12.9":8879192,"F.01.23.02.4":6652105},"Hamirpur":{"F.01.11.02.5.1":3458040,"F.01.12.20":2379000,"F.01.12.9":447240,"F.01.23.02.02":1275000,"F.01.23.02.3":344000,"F.01.23.02.4":900000,"F.01.29.1":2925000,"F.01.29.2":3660000},"Hapur":{"F.01.11.02.5.1":761400,"F.01.12.20":955500,"F.01.12.9":101945,"F.01.13.03":187278,"F.01.23.02.02":896000,"F.01.23.02.4":648000,"F.01.29.2":2990000},"Hardoi":{"F.01.11.02.5.1":10503452,"F.01.12.20":5141500,"F.01.12.9":1245015,"F.01.13.03":1663002,"F.01.23.02.02":2639750,"F.01.23.02.3":1386300,"F.01.23.02.4":1893000,"F.01.29.1":9505000,"F.01.29.2":7910000},"Hathras":{"F.01.12.20":351000,"F.01.12.9":124720,"F.01.13.03":67230,"F.01.23.02.02":217000,"F.01.23.02.4":156000,"F.01.29.1":1365000,"F.01.29.2":1650000},"Jalaun":{"F.01.11.02.5.1":2822580,"F.01.12.20":2379000,"F.01.12.9":346065,"F.01.13.03":491139,"F.01.23.02.02":506250,"F.01.29.1":6790000},"Jaunpur":{"F.01.11.02.5.1":12258188,"F.01.12.20":3711500,"F.01.12.9":1111155,"F.01.13.03":1157728,"F.01.23.02.02":3111750,"F.01.23.02.4":2229000,"F.01.29.1":12875000,"F.01.23.01.04.1":1251121,"F.01.23.01.04.2":212500},"Jhansi":{"F.01.11.02.5.1":3001420,"F.01.12.20":2385500,"F.01.12.9":376705,"F.01.13.03":566720,"F.01.23.02.02":895250,"F.01.23.02.4":687000},"Kannauj":{"F.01.12.20":1677000,"F.01.29.1":2725000,"F.01.29.2":2580000},"Kanpur Dehat":{"F.01.11.02.5.1":1745280,"F.01.12.20":1573000,"F.01.12.9":213200,"F.01.23.02.02":585000,"F.01.23.02.3":570100,"F.01.23.02.4":780000,"F.01.29.1":3375000,"F.01.29.2":3760000},"Kanpur Nagar":{"F.01.12.20":2015000,"F.01.12.9":391165,"F.01.23.02.02":899250,"F.01.23.02.3":292500,"F.01.23.02.4":639000,"F.01.29.1":2705000,"F.01.29.2":3150000},"Kasganj":{"F.01.13.03":265668,"F.01.29.1":3380000},"Kaushambi":{"F.01.11.02.5.1":6498420,"F.01.12.20":2938000,"F.01.12.9":793295,"F.01.13.03":1025588,"F.01.29.1":2300000,"F.01.29.2":3010000},"Lakhimpur Kheri":{"1.6.1.11.2.1.0":542111,"F.01.11.02.5.1":17730720,"F.01.12.20":7182500,"F.01.12.9":2310495,"F.01.13.03":3461965,"F.01.23.02.02":3239000,"F.01.23.02.4":2292000,"F.01.29.1":9850000,"F.01.29.2":11050000},"Kushinagar":{"F.01.11.02.5.1":9485848,"F.01.12.20":4972500,"F.01.12.9":1057245,"F.01.13.03":1061820,"F.01.23.02.02":2755000,"F.01.23.02.3":1194300,"F.01.23.02.4":1980000,"F.01.29.1":6900000,"F.01.29.2":6480000},"Lalitpur":{"F.01.11.02.5.1":5289548,"F.01.12.20":2580500,"F.01.12.9":575465,"F.01.29.1":3410000,"F.01.29.2":4020000},"Lucknow":{"F.01.11.02.5.1":3342606,"F.01.12.20":975000,"F.01.23.02.02":80000,"F.01.23.02.4":396000,"F.01.29.1":3130000,"F.01.29.2":1255000},"Mahoba":{"F.01.12.20":1878500,"F.01.12.9":381125,"F.01.13.03":650160,"F.01.23.02.02":744750,"F.01.23.02.4":513000,"F.01.29.1":2050000,"F.01.29.2":2890000},"Maharajganj":{"F.01.11.02.5.1":4115940,"F.01.12.20":2015000,"F.01.12.9":418060,"F.01.13.03":413540,"F.01.23.02.02":1215500,"F.01.23.02.3":865800,"F.01.23.02.4":855000,"F.01.29.1":635000,"F.01.29.2":5250000,"F.01.23.01.04.1":172007},"Mainpuri":{"F.01.23.02.02":702000,"F.01.23.02.3":774625,"F.01.29.1":5365000,"F.01.29.2":4460000},"Mathura":{"F.01.11.02.5.1":1238640,"F.01.12.20":981500,"F.01.12.9":141135,"F.01.13.03":168214,"F.01.23.02.02":78750,"F.01.23.02.4":105000,"F.01.29.1":1385000,"F.01.29.2":1510000},"Mau":{"F.01.11.02.5.1":4331100,"F.01.12.20":2496000,"F.01.12.9":511165,"F.01.13.03":587136,"F.01.23.02.3":652500,"F.01.29.1":3600000,"F.01.29.2":3860000},"Meerut":{"F.01.12.20":1241500,"F.01.12.9":193305,"F.01.13.03":164260,"F.01.23.02.02":382500,"F.01.23.02.3":500030,"F.01.23.02.4":510000,"F.01.29.1":3460000},"Mirzapur":{"F.01.11.02.5.1":7422960,"F.01.12.20":2899000,"F.01.12.9":911600,"F.01.13.03":1318754,"F.01.23.02.02":1951750,"F.01.23.02.4":1266000,"F.01.29.1":9020000,"F.01.29.2":1100000},"Moradabad":{"F.01.23.02.02":269380,"F.01.29.1":1830000,"F.01.29.2":1960000},"Muzaffarnagar":{"F.01.12.20":1781000,"F.01.12.9":428205,"F.01.23.02.02":560000,"F.01.29.1":2220000,"F.01.29.2":2810000},"Pilibhit":{"F.01.11.02.5.1":4514700,"F.01.12.20":2899000,"F.01.12.9":631285,"F.01.13.03":1092000,"F.01.23.02.02":1202750,"F.01.23.02.4":774000,"F.01.29.1":3540000,"F.01.29.2":4470000},"Pratapgarh":{"F.01.11.02.5.1":6262080,"F.01.12.20":3653000,"F.01.12.9":734125,"F.01.23.02.02":3046000,"F.01.23.02.3":1823750,"F.01.23.02.4":2088000,"F.01.29.1":9145000,"F.01.29.2":3460000},"Prayagraj":{"F.01.12.9":1404055,"F.01.13.03":1648564,"F.01.23.02.02":1700000,"F.01.29.1":7075000,"F.01.29.2":7450000},"Rae Bareli":{"F.01.11.02.5.1":5831460,"F.01.12.20":3445000,"F.01.12.9":735585,"F.01.23.02.02":2257000,"F.01.23.02.4":1590000,"F.01.29.1":6000000,"F.01.29.2":4270000},"Rampur":{"F.01.11.02.5.1":3536820,"F.01.12.20":754000,"F.01.12.9":359050,"F.01.13.03":354044,"F.01.23.02.02":1457250,"F.01.23.02.3":528900,"F.01.29.1":2885000,"F.01.29.2":3510000},"Saharanpur":{"F.01.11.02.5.1":6181920,"F.01.12.20":1521000,"F.01.12.9":306400,"F.01.13.03":837018,"F.01.23.02.02":1826250,"F.01.23.02.4":639000,"F.01.29.1":1820000,"F.01.29.2":2340000},"Sambhal":{"F.01.11.02.5.1":3172602,"F.01.12.20":1345500,"F.01.12.9":345370,"F.01.23.02.02":680750,"F.01.23.02.3":360200,"F.01.23.02.4":441000,"F.01.29.1":1920000,"F.01.29.2":2471166},"Sant Kabir Nagar":{"F.01.12.20":2502500,"F.01.12.9":467420,"F.01.13.03":506275,"F.01.23.02.02":1627250,"F.01.23.02.4":1143000,"F.01.29.2":7275000},"Shahjahanpur":{"F.01.12.20":1982500,"F.01.12.9":495035,"F.01.23.02.02":1042250,"F.01.29.1":3220000,"F.01.29.2":3050000},"Shamli":{"F.01.11.02.5.1":786720,"F.01.12.20":344500,"F.01.12.9":83625,"F.01.13.03":81567,"F.01.29.1":905000},"Shrawasti":{"F.01.11.02.5.1":6312240,"F.01.12.20":2476500,"F.01.12.9":778285,"F.01.13.03":1016046,"F.01.29.1":2900000,"F.01.29.2":3770000},"Siddharthnagar":{"F.01.12.20":4088500,"F.01.12.9":806640,"F.01.23.02.02":1633500,"F.01.23.02.3":723900,"F.01.23.02.4":10135560,"F.01.29.1":9715000,"F.01.29.2":2740000},"Sitapur":{"F.01.11.02.5.1":15616320,"F.01.12.20":4511000,"F.01.12.9":1902225,"F.01.23.02.3":1217450,"F.01.23.02.4":2643000,"F.01.29.1":13700000},"Sonbhadra":{"F.01.12.20":1872000,"F.01.12.9":485770,"F.01.13.03":759456,"F.01.23.02.3":575625,"F.01.29.2":5915000},"Sultanpur":{"F.01.11.02.5.1":3841860,"F.01.12.20":1852500,"F.01.12.9":460210,"F.01.13.03":517732,"F.01.29.1":5060000,"F.01.29.2":1470000},"Unnao":{"F.01.11.02.5.1":4302660,"F.01.12.20":2769000,"F.01.12.9":566820,"F.01.29.1":4455000,"F.01.29.2":4260000},"Varanasi":{"F.01.11.02.5.1":6803392,"F.01.12.20":2047500,"F.01.12.9":764030,"F.01.13.03":836325,"F.01.23.02.02":2174250,"F.01.23.02.4":1539000,"F.01.29.1":3630000,"F.01.29.2":3150000}},"st":{"F.01.11.02.5.1":260302525}},"base":[{"id":"lastweek","label":"Last week (previous Bottom-15 slide)","d":{"Kannauj":0.0,"Shamli":0.0,"Jaunpur":150000.0,"Chandauli":250000.0,"Sitapur":1217000.0,"Sultanpur":1474000.0,"Sambhal":1641000.0,"Aligarh":2620000.0,"Mathura":2195000.0,"Gorakhpur":4160000.0,"Hathras":2064999.9999999998,"Budaun":4982000.0,"Shahjahanpur":5735000.0,"Ballia":6097000.0,"Moradabad":4059000.0000000005}},{"id":"morning","label":"26 Nov morning export (Budget_26_Nov)","d":{"Agra":15338602,"Aligarh":18308488,"Ambedkar Nagar":18472637,"Amethi":12214000,"Amroha":5272001,"Auraiya":6426056,"Ayodhya":22581174,"Azamgarh":39960187,"Baghpat":9326290,"Bahraich":22236216,"Ballia":21474330,"Balrampur":30882746,"Banda":17463000,"Barabanki":37660827,"Bareilly":19782334,"Basti":19006567,"Bhadohi":9442372,"Bijnor":13826658,"Budaun":7991875,"Bulandshahr":22582318,"Chandauli":11191800,"Chitrakoot":16659613,"Deoria":20416811,"Etah":7933667,"Etawah":9717210,"Farrukhabad":14130892,"Fatehpur":17507910,"Firozabad":22118273,"Gautam Buddha Nagar":6227198,"Ghaziabad":5453080,"Ghazipur":13374280,"Gonda":37120150,"Gorakhpur":15531297,"Hamirpur":13009280,"Hapur":6540123,"Hardoi":41887019,"Hathras":2180950,"Jalaun":13335034,"Jaunpur":34424876,"Jhansi":7912595,"Kannauj":6982000,"Kanpur Dehat":12601580,"Kanpur Nagar":10091915,"Kasganj":3645668,"Kaushambi":16565303,"Lakhimpur Kheri":57658791,"Kushinagar":35886713,"Lalitpur":11768250,"Lucknow":9178606,"Mahoba":9107535,"Maharajganj":15862867,"Mainpuri":10599625,"Mathura":5608239,"Mau":16037901,"Meerut":6451595,"Mirzapur":25890064,"Moradabad":4059380,"Muzaffarnagar":7799205,"Pilibhit":19123735,"Pratapgarh":27447455,"Prayagraj":19277619,"Rae Bareli":24129045,"Rampur":13385064,"Saharanpur":15471588,"Sambhal":10736588,"Sant Kabir Nagar":13521445,"Shahjahanpur":9789785,"Shamli":2201412,"Shrawasti":17253071,"Siddharthnagar":29843100,"Sitapur":14188330,"Sonbhadra":9607851,"Sultanpur":13202302,"Unnao":16353480,"Varanasi":20944497}}]};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const f2=n=>n.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+const pc=(n,d=1)=>(n*100).toFixed(d)+'%';
+const L=1e5, D=M.std, CI={};M.comp.forEach((c,i)=>CI[c]=i);
+const STD={};D.forEach(s=>STD[s.toUpperCase()]=s);
+const norm=d=>{d=String(d||'').trim().toUpperCase().replace(/\s+/g,' ');return M.alias[d]||STD[d]||d};
+const code2a={};M.act.forEach((a,i)=>a.codes.forEach(c=>code2a[c]=i));
+const relAll=d=>M.rel[d].reduce((s,x)=>s+x,0);
+const relOf=(d,comps)=>comps.reduce((s,c)=>s+M.rel[d][CI[c]],0);
+let cur={d:M.seed.d,st:M.seed.st,label:M.seed.label,um:{}};
+let bases=M.base.map(b=>({id:b.id,label:b.label,d:b.d}));
+try{const sv=JSON.parse(localStorage.getItem('sbu_base')||'null');if(sv&&sv.d)bases.push({id:'saved',label:'Saved baseline: '+sv.label,d:sv.d})}catch(e){}
+let bsel='lastweek',sortK='i',sortD=1,asel='all';
+const spentAct=(d,i)=>{const x=cur.d[d]||{};return M.act[i].codes.reduce((s,c)=>s+(x[c]||0),0)/L};
+const spentD=d=>{const x=cur.d[d]||{};return Object.values(x).reduce((s,v)=>s+v,0)/L};
+const stTot=()=>Object.values(cur.st).reduce((s,v)=>s+v,0)/L;
+function rows(){return D.map((d,i)=>{const r=relAll(d),e=spentD(d);return{i:i+1,d,r,e,p:r?e/r:0}})}
+const bar=(p,low)=>`<span class="bar"><i><s style="width:${Math.min(100,p*100)}%"></s></i><em class="${p>1?'over':''}">${pc(p)}</em></span>`;
+function kpis(){const R=rows(),tr=R.reduce((s,x)=>s+x.r,0),te=R.reduce((s,x)=>s+x.e,0);$('kR').textContent=f2(tr);$('kE').textContent=f2(te);$('kP').textContent=pc(te/tr);$('kS').textContent=f2(stTot());return{R,tr,te}}
+function rDistrict(){
+ const {R,tr,te}=kpis(),th=+$('th').value,q=$('q').value.trim().toUpperCase();
+ const V=R.filter(x=>!q||x.d.toUpperCase().includes(q)).sort((a,b)=>(a[sortK]>b[sortK]?1:a[sortK]<b[sortK]?-1:0)*sortD);
+ const st=stTot();
+ $('tD').tBodies[0].innerHTML=V.map(x=>`<tr class="${x.p<th?'low':''}"><td class="n">${x.i}</td><td class="d">${esc(x.d)}</td><td class="n">${f2(x.r)}</td><td class="n">${f2(x.e)}</td><td class="n">${bar(x.p)}</td></tr>`).join('')+
+ `<tr class="tot"><td></td><td class="d">Grand Total</td><td class="n">${f2(tr)}</td><td class="n">${f2(te)}</td><td class="n">${pc(te/tr)}</td></tr>`+
+ `<tr class="st"><td></td><td class="d">State-level expenditure (not in any district)</td><td></td><td class="n">${f2(st)}</td><td></td></tr>`+
+ `<tr class="st"><td></td><td class="d">Total incl. state-level</td><td class="n">${f2(tr)}</td><td class="n">${f2(te+st)}</td><td class="n">${pc((te+st)/tr)}</td></tr>`;
+ document.querySelectorAll('#tD th').forEach(h=>{h.dataset.l=h.dataset.l||h.textContent;h.textContent=h.dataset.l+(h.dataset.k===sortK?(sortD>0?' ▲':' ▼'):'')});
+}
+function simpleRows(L2){return L2.map((x,i)=>`<tr><td class="n">${i+1}</td><td class="d">${esc(x.d)}</td><td class="n">${f2(x.r)}</td><td class="n">${f2(x.e)}</td><td class="n"><strong>${pc(x.p)}</strong></td></tr>`).join('')}
+function rTop(){const R=rows().sort((a,b)=>b.p-a.p);$('tT').tBodies[0].innerHTML=simpleRows(R.slice(0,15));$('tB').tBodies[0].innerHTML=simpleRows(R.slice(-15).reverse())}
+function rChange(){
+ $('bsel').innerHTML=bases.map(b=>`<option value="${esc(b.id)}"${b.id===bsel?' selected':''}>${esc(b.label)}</option>`).join('');
+ const b=bases.find(x=>x.id===bsel)||bases[0];
+ let L2=Object.keys(b.d).filter(d=>M.rel[d]).map(d=>{const r=relAll(d),e0=(b.d[d]||0)/L,e1=spentD(d);return{d,r,e0,e1,p0:e0/r,p1:e1/r}});
+ if(L2.length>15)L2=L2.sort((a,c)=>a.p0-c.p0).slice(0,15);
+ const T=L2.reduce((s,x)=>({r:s.r+x.r,e0:s.e0+x.e0,e1:s.e1+x.e1}),{r:0,e0:0,e1:0});
+ $('tC').tBodies[0].innerHTML=L2.map((x,i)=>{const dp=(x.p1-x.p0)*100;return`<tr><td class="n">${i+1}</td><td class="d">${esc(x.d)}</td><td class="n">${f2(x.r)}</td><td class="n">${f2(x.e0)}</td><td class="n">${f2(x.e1)}</td><td class="n">${pc(x.p0,2)}</td><td class="n"><strong>${pc(x.p1,2)}</strong></td><td class="n ${dp>0.005?'up2':dp<-0.005?'dn':''}">${dp>=0?'+':''}${dp.toFixed(2)}</td></tr>`}).join('')+
+ `<tr class="tot"><td></td><td class="d">Total</td><td class="n">${f2(T.r)}</td><td class="n">${f2(T.e0)}</td><td class="n">${f2(T.e1)}</td><td class="n">${pc(T.e0/T.r,2)}</td><td class="n">${pc(T.e1/T.r,2)}</td><td class="n">${((T.e1-T.e0)/T.r*100>=0?'+':'')+((T.e1-T.e0)/T.r*100).toFixed(2)}</td></tr>`;
+ $('bnote').textContent=`Earlier = ${b.label}. Now = ${cur.label}. The 15 districts are the lowest by earlier %; released is the full release (B).`;
+}
+function rActivity(){
+ let tr=0,te=0;const out=M.act.map((a,i)=>{const r=D.reduce((s,d)=>s+relOf(d,a.rc),0),e=D.reduce((s,d)=>s+spentAct(d,i),0);tr+=r;te+=e;return[i+1,a.n,r,e]});
+ const ro=D.reduce((s,d)=>s+relOf(d,M.other),0);tr+=ro;out.push([11,'Other released components ('+M.other.join(', ')+')',ro,0]);
+ const st=stTot();
+ $('tA').tBodies[0].innerHTML=out.map(([n,a,r,e])=>`<tr><td class="n">${n}</td><td class="d">${esc(a)}</td><td class="n">${f2(r)}</td><td class="n">${f2(e)}</td><td class="n">${bar(r?e/r:0)}</td></tr>`).join('')+
+ `<tr class="tot"><td></td><td class="d">Total</td><td class="n">${f2(tr)}</td><td class="n">${f2(te)}</td><td class="n">${pc(te/tr)}</td></tr>`+
+ `<tr class="st"><td></td><td class="d">State-level expenditure (mostly NIPUN printing paid centrally), not in the table</td><td></td><td class="n">${f2(st)}</td><td></td></tr>`;
+}
+function rComponent(){
+ if(!$('asel').options.length)$('asel').innerHTML='<option value="all">All activities: % of each activity’s release</option>'+M.act.map((a,i)=>`<option value="${i}">${i+1}. ${esc(a.n)}</option>`).join('');
+ const q=$('q2').value.trim().toUpperCase(),V=D.filter(d=>!q||d.toUpperCase().includes(q));
+ const t=$('tM');let over=0;
+ if(asel==='all'){
+  t.tHead.innerHTML='<tr><th rowspan="2">District</th>'+M.act.map((a,i)=>`<th colspan="3" class="grp" title="${esc(a.n)}">${i+1}. ${esc(a.n)}</th>`).join('')+'<th colspan="3" class="grp">Total (all released)</th></tr><tr>'+M.act.map(()=>'<th class="n">Released</th><th class="n">Expenditure</th><th class="n">%</th>').join('')+'<th class="n">Released</th><th class="n">Expenditure</th><th class="n">%</th></tr>';
+  const tot=M.act.map(()=>[0,0]);let gr=0,ge=0;
+  t.tBodies[0].innerHTML=V.map(d=>'<tr><td class="d">'+esc(d)+'</td>'+M.act.map((a,i)=>{const r=relOf(d,a.rc),e=spentAct(d,i),p=r?e/r:0;tot[i][0]+=r;tot[i][1]+=e;if(p>1.0005)over++;return`<td class="n">${f2(r)}</td><td class="n">${f2(e)}</td><td class="c pcell ${p>1.0005?'over':p<0.25?'l':''}">${r?pc(p):'–'}</td>`}).join('')+(()=>{const r=relAll(d),e=spentD(d);gr+=r;ge+=e;return`<td class="n">${f2(r)}</td><td class="n">${f2(e)}</td><td class="c pcell"><strong>${pc(e/r)}</strong></td>`})()+'</tr>').join('')+
+   '<tr class="tot"><td class="d">Total</td>'+tot.map(([r,e])=>`<td class="n">${f2(r)}</td><td class="n">${f2(e)}</td><td class="c pcell">${r?pc(e/r):'–'}</td>`).join('')+`<td class="n">${f2(gr)}</td><td class="n">${f2(ge)}</td><td class="c pcell">${pc(ge/gr)}</td></tr>`;
+  $('mnote').textContent=`₹ lakh. % = expenditure ÷ released for that activity in that district. Red = below 25%; bold red = above 100% (${over} cells) — check these with the district. Total = all 17 released components.`;
+ }else{
+  const i=+asel,a=M.act[i];let tr=0,te=0;
+  t.tHead.innerHTML='<tr><th>District</th><th class="n">Total Released Budget (In lakh)</th><th class="n">Total Expenditure against released Budget (In lakh)</th><th class="n">Expenditure in %</th></tr>';
+  const R=V.map(d=>{const r=relOf(d,a.rc),e=spentAct(d,i);tr+=r;te+=e;return{d,r,e,p:r?e/r:0}}).sort((x,y)=>x.p-y.p);
+  t.tBodies[0].innerHTML=R.map(x=>`<tr class="${x.p<0.25?'low':''}"><td class="d">${esc(x.d)}</td><td class="n">${f2(x.r)}</td><td class="n">${f2(x.e)}</td><td class="n">${bar(x.p)}</td></tr>`).join('')+`<tr class="tot"><td class="d">Total</td><td class="n">${f2(tr)}</td><td class="n">${f2(te)}</td><td class="n">${pc(tr?te/tr:0)}</td></tr>`;
+  $('mnote').textContent=`Released components: ${a.rc.join(' + ')}. Expenditure codes: ${a.codes.join(', ')}. Sorted lowest % first.`;
+ }
+}
+function rMasters(){
+ $('tK').tBodies[0].innerHTML=M.act.map((a,i)=>`<tr><td>${i+1}</td><td class="d">${esc(a.n)}</td><td>${esc(a.rc.join(' + '))}</td><td>${esc(a.codes.join(', '))}</td><td class="n">${f2(D.reduce((s,d)=>s+relOf(d,a.rc),0))}</td></tr>`).join('')+
+  `<tr><td>11</td><td class="d">Other released components</td><td>${esc(M.other.join(' + '))}</td><td>none in export</td><td class="n">${f2(D.reduce((s,d)=>s+relOf(d,M.other),0))}</td></tr>`;
+ $('tR').tHead.innerHTML='<tr><th>District</th>'+M.comp.map((c,i)=>`<th class="n">${esc(c)} <span class="note">(${M.lvl[i]})</span></th>`).join('')+'<th class="n">Total released</th></tr>';
+ $('tR').tBodies[0].innerHTML=D.map(d=>'<tr><td class="d">'+esc(d)+'</td>'+M.rel[d].map(v=>`<td class="n">${f2(v)}</td>`).join('')+`<td class="n"><strong>${f2(relAll(d))}</strong></td></tr>`).join('')+
+  '<tr class="tot"><td>Total</td>'+M.comp.map((c,i)=>`<td class="n">${f2(D.reduce((s,d)=>s+M.rel[d][i],0))}</td>`).join('')+`<td class="n">${f2(D.reduce((s,d)=>s+relAll(d),0))}</td></tr>`;
+ $('amap').textContent=Object.entries(M.alias).map(([a,b])=>a+' → '+b).join('; ');
+}
+function warn(){const u=Object.entries(cur.um);$('warn').innerHTML=u.length?`<p class="note red">Not counted — district names in the upload that match no district: ${u.map(([d,v])=>esc(d)+' (₹'+f2(v/L)+' lakh)').join('; ')}.</p>`:''}
+let pane='district';
+function show(p){pane=p;document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.p===p));document.querySelectorAll('.pan').forEach(x=>x.classList.toggle('on',x.id==='p-'+p));render();try{history.replaceState(null,'','#'+p)}catch(e){}}
+function render(){kpis();({district:rDistrict,topbottom:rTop,change:rChange,activity:rActivity,component:rComponent,masters:rMasters})[pane]();warn()}
+document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>show(t.dataset.p)));
+document.querySelectorAll('#tD th').forEach(h=>h.addEventListener('click',()=>{const k=h.dataset.k;sortD=k===sortK?-sortD:(k==='d'||k==='i'?1:-1);sortK=k;rDistrict()}));
+$('q').addEventListener('input',rDistrict);$('th').addEventListener('change',rDistrict);$('q2').addEventListener('input',rComponent);
+$('asel').addEventListener('change',e=>{asel=e.target.value;rComponent()});
+$('bsel').addEventListener('change',e=>{bsel=e.target.value;rChange()});
+$('saveB').addEventListener('click',()=>{const d={};D.forEach(x=>{const v=spentD(x)*L;if(v)d[x]=v});try{localStorage.setItem('sbu_base',JSON.stringify({label:cur.label,d}));bases=bases.filter(b=>b.id!=='saved');bases.push({id:'saved',label:'Saved baseline: '+cur.label,d});$('saveB').textContent='Saved in this browser'}catch(e){$('saveB').textContent='Browser blocked saving'}setTimeout(()=>$('saveB').textContent='Save current as baseline',2500)});
+document.querySelectorAll('.cp').forEach(b=>b.addEventListener('click',async()=>{
+ const txt=b.dataset.t.split(',').map(id=>[...$(id).rows].map(r=>[...r.cells].map(c=>c.textContent.replace(/\s+/g,' ').trim()).join('\t')).join('\n')).join('\n\n');
+ const o=b.textContent;try{await navigator.clipboard.writeText(txt);b.textContent='Copied — paste into Excel'}catch(e){b.textContent='Copy blocked by browser'}setTimeout(()=>b.textContent=o,2200)}));
+function parse(buf){
+ if(typeof XLSX==='undefined')throw new Error('spreadsheet reader did not load; check your connection');
+ const wb=XLSX.read(new Uint8Array(buf),{type:'array'});
+ for(const sn of wb.SheetNames){const A=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,defval:''});
+  for(let h=0;h<Math.min(20,A.length);h++){const H=A[h].map(x=>String(x).trim().toUpperCase());const c=H.indexOf('COMPONENT_CODE'),g=H.indexOf('GROSS_AMT'),d=H.indexOf('DISTRICT_NAME_ENG'),k=H.indexOf('CATG_TYPE_DESC');
+   if(c>=0&&g>=0&&d>=0){const out={d:{},st:{},um:{},n:0,ns:0,k:k>=0,sn};
+    for(const r of A.slice(h+1)){const code=String(r[c]).trim();if(!(code in code2a))continue;const amt=parseFloat(String(r[g]).replace(/,/g,''))||0,dn=norm(r[d]),cat=k>=0?String(r[k]).trim().toUpperCase():'';
+     if(cat==='SPO STAFF'||(dn==='Lucknow'&&code==='F.01.11.02.5.1'&&cat==='COMMERCIAL')){out.st[code]=(out.st[code]||0)+amt;out.ns++;continue}
+     if(!M.rel[dn]){out.um[dn]=(out.um[dn]||0)+amt;continue}
+     (out.d[dn]=out.d[dn]||{})[code]=(out.d[dn][code]||0)+amt;out.n++}
+    return out}}}
+ throw new Error('no sheet with COMPONENT_CODE, GROSS_AMT and DISTRICT_NAME_ENG columns');
+}
+function readFile(f,cb){const st=$('status');st.className='';st.textContent='Reading '+f.name+'…';const rd=new FileReader();rd.onload=e=>{try{cb(parse(e.target.result))}catch(err){st.className='err';st.textContent='Could not read '+f.name+': '+err.message}};rd.readAsArrayBuffer(f)}
+function loadCur(f){readFile(f,o=>{cur={d:o.d,st:o.st,um:o.um,label:f.name};render();
+ $('status').textContent=`Current data: ${f.name} (sheet “${o.sn}”): ${o.n.toLocaleString('en-IN')} district rows matched the 10 activities; ${o.ns} state-level rows kept separate.`+(o.k?'':' No CATG_TYPE_DESC column, so state-level rows could not be separated.')})}
+$('file').addEventListener('change',e=>e.target.files[0]&&loadCur(e.target.files[0]));
+$('bfile').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;readFile(f,o=>{const d={};Object.entries(o.d).forEach(([k,v])=>d[k]=Object.values(v).reduce((s,x)=>s+x,0));bases=bases.filter(b=>b.id!=='upl');bases.push({id:'upl',label:'Uploaded: '+f.name,d});bsel='upl';show('change');$('status').textContent='Baseline loaded from '+f.name+'.'})});
+['fileLbl','bLbl'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$(id==='fileLbl'?'file':'bfile').click()}}));
+const dz=$('drop');['dragover','dragenter'].forEach(v=>dz.addEventListener(v,e=>{e.preventDefault();dz.classList.add('drag')}));
+['dragleave','drop'].forEach(v=>dz.addEventListener(v,()=>dz.classList.remove('drag')));
+dz.addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer.files[0];f&&loadCur(f)});
+function chg(){const b=bases.find(x=>x.id===bsel)||bases[0];let L2=Object.keys(b.d).filter(d=>M.rel[d]).map(d=>{const r=relAll(d),e0=(b.d[d]||0)/L,e1=spentD(d);return{d,r,e0,e1,p0:e0/r,p1:e1/r}});if(L2.length>15)L2=L2.sort((a,c)=>a.p0-c.p0).slice(0,15);return{b,L2}}
+function sh(aoa,pcCols,numCols,widths){const ws=XLSX.utils.aoa_to_sheet(aoa);const rg=XLSX.utils.decode_range(ws['!ref']);
+ for(let r=1;r<=rg.e.r;r++)for(let c=0;c<=rg.e.c;c++){const a=ws[XLSX.utils.encode_cell({r,c})];if(!a||a.t!=='n')continue;if(pcCols.includes(c))a.z='0.0%';else if(numCols.includes(c))a.z='#,##0.00'}
+ ws['!cols']=widths.map(w=>({wch:w}));return ws}
+function buildXL(){
+ const wb=XLSX.utils.book_new(),H=['S.No.','District','Total Released Budget (In lakh)','Total Expenditure against released Budget (In lakh)','Expenditure in %'];
+ const R=rows(),tr=R.reduce((s,x)=>s+x.r,0),te=R.reduce((s,x)=>s+x.e,0),st=stTot(),src='Source: '+cur.label+'. ₹ lakh. Released = all 17 components; expenditure = 10 activities, districts only.';
+ XLSX.utils.book_append_sheet(wb,sh([[src],[],H,...R.map(x=>[x.i,x.d,x.r,x.e,x.p]),[null,'Grand Total',tr,te,te/tr],[],[null,'State-level expenditure (not in any district)',null,st,null],[null,'Total incl. state-level',tr,te+st,(te+st)/tr]],[4],[2,3],[7,24,18,22,14]),'District Summary');
+ const S2=[...R].sort((a,b)=>b.p-a.p),tb=a=>a.map((x,i)=>[i+1,x.d,x.r,x.e,x.p]);
+ XLSX.utils.book_append_sheet(wb,sh([[src],[],['▲ Top 15 Districts'],H,...tb(S2.slice(0,15)),[],['▼ Bottom 15 Districts'],H,...tb(S2.slice(-15).reverse())],[4],[2,3],[7,24,18,22,14]),'Top & Bottom 15');
+ const {b,L2}=chg(),T=L2.reduce((s,x)=>({r:s.r+x.r,e0:s.e0+x.e0,e1:s.e1+x.e1}),{r:0,e0:0,e1:0});
+ XLSX.utils.book_append_sheet(wb,sh([['Earlier = '+b.label+'; Now = '+cur.label+'. ₹ lakh.'],[],['S.N.','District','Released (B)','Expenditure earlier','Expenditure now','Expenditure % (earlier)','Expenditure % (now)','Change (pp)'],...L2.map((x,i)=>[i+1,x.d,x.r,x.e0,x.e1,x.p0,x.p1,(x.p1-x.p0)*100]),[null,'Total',T.r,T.e0,T.e1,T.e0/T.r,T.e1/T.r,(T.e1-T.e0)/T.r*100]],[5,6],[2,3,4,7],[7,24,14,14,14,14,14,12]),'Change Bottom 15');
+ let ar=0,ae=0;const A=M.act.map((a,i)=>{const r=D.reduce((s,d)=>s+relOf(d,a.rc),0),e=D.reduce((s,d)=>s+spentAct(d,i),0);ar+=r;ae+=e;return[i+1,a.n,r,e,r?e/r:0]});
+ const ro=D.reduce((s,d)=>s+relOf(d,M.other),0);ar+=ro;A.push([11,'Other released components ('+M.other.join(', ')+')',ro,0,0]);
+ XLSX.utils.book_append_sheet(wb,sh([[src],[],['S.No.','Name of Activities',H[2],H[3],H[4]],...A,[null,'Total',ar,ae,ae/ar],[],[null,'State-level expenditure (mostly NIPUN printing paid centrally), not in the table',null,st,null]],[4],[2,3],[7,60,18,22,14]),'Activity-wise');
+ const h1=['District'],h2=[''];M.act.forEach((a,i)=>{h1.push((i+1)+'. '+a.n,'','');h2.push('Released','Expenditure','%')});h1.push('Total','','');h2.push('Released','Expenditure','%');
+ const pcs=[],nums=[];for(let k=0;k<=M.act.length;k++){nums.push(1+3*k,2+3*k);pcs.push(3+3*k)}
+ const MX=D.map(d=>{const row=[d];M.act.forEach((a,i)=>{const r=relOf(d,a.rc),e=spentAct(d,i);row.push(r,e,r?e/r:0)});const r=relAll(d),e=spentD(d);row.push(r,e,r?e/r:0);return row});
+ const tot=['Total'];for(let c=1;c<h2.length;c+=3){const r=MX.reduce((s,x)=>s+x[c],0),e=MX.reduce((s,x)=>s+x[c+1],0);tot.push(r,e,r?e/r:0)}
+ const wsM=sh([h1,h2,...MX,tot],pcs,nums,[22,...h2.slice(1).map(()=>12)]);wsM['!merges']=M.act.map((a,i)=>({s:{r:0,c:1+3*i},e:{r:0,c:3+3*i}})).concat([{s:{r:0,c:1+3*M.act.length},e:{r:0,c:3+3*M.act.length}}]);
+ XLSX.utils.book_append_sheet(wb,wsM,'Component x District');
+ const K=[['#','Activity','Released component(s)','Expenditure code(s)','Released (In lakh)'],...M.act.map((a,i)=>[i+1,a.n,a.rc.join(' + '),a.codes.join(', '),D.reduce((s,d)=>s+relOf(d,a.rc),0)]),[11,'Other released components',M.other.join(' + '),'none in export',ro],[],['District',...M.comp.map((c,i)=>c+' ('+M.lvl[i]+')'),'Total released'],...D.map(d=>[d,...M.rel[d],relAll(d)])];
+ XLSX.utils.book_append_sheet(wb,sh(K,[],[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17],[22,40,40,30,14,...M.comp.map(()=>12)]),'Masters');
+ return wb;
+}
+let dl=null;try{if(window.claude&&window.claude.use)window.claude.use('downloads').then(x=>dl=x).catch(()=>{})}catch(e){}
+$('xl').addEventListener('click',async()=>{const btn=$('xl'),o='Download Excel (all reports)';
+ try{if(typeof XLSX==='undefined')throw{message:'spreadsheet library did not load'};
+  const fn='Budget_Utilisation_'+new Date().toISOString().slice(0,10)+'.xlsx',wb=buildXL();
+  if(dl){await dl.save({filename:fn,data:new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})])});btn.textContent='Saved'}
+  else if(window.claude&&window.claude.use){btn.textContent='Download not available in this view'}
+  else{XLSX.writeFile(wb,fn);btn.textContent='Downloaded'}
+ }catch(e){btn.textContent=e&&e.code==='declined'?'Download cancelled':'Download failed: '+(e.message||e.code||'error')}
+ setTimeout(()=>btn.textContent=o,3000)});
+$('status').textContent='Current data: '+M.seed.label+'. Upload a newer export to refresh.';
+const h=(location.hash||'').slice(1);show(['district','topbottom','change','activity','component','masters'].includes(h)?h:'district');
+window.addEventListener('hashchange',()=>{const x=location.hash.slice(1);if(x&&x!==pane&&document.getElementById('p-'+x))show(x)});
+}</script></body></html>
